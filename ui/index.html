@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 化学实验平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .result-area {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-pending { background: #ffc107; }
+        .status-running { background: #007bff; animation: pulse 2s infinite; }
+        .status-completed { background: #28a745; }
+        .status-failed { background: #dc3545; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .stat-card .label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .tab-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .tab-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 AI 化学实验平台</h1>
+            <p>自主化学实验模拟 · 合成路径优化 · 工业价值分析</p>
+        </div>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>📊 平台统计</h2>
+                <div id="statistics" class="stats-grid">
+                    <div class="stat-card">
+                        <div class="value" id="compounds-count">0</div>
+                        <div class="label">化合物</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="value" id="reactions-count">0</div>
+                        <div class="label">反应</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="value" id="experiments-count">0</div>
+                        <div class="label">实验</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>⚗️ 创建化合物</h2>
+                <form id="compound-form">
+                    <div class="form-group">
+                        <label>名称</label>
+                        <input type="text" id="compound-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>化学式</label>
+                        <input type="text" id="compound-formula" required>
+                    </div>
+                    <div class="form-group">
+                        <label>摩尔质量 (g/mol)</label>
+                        <input type="number" id="compound-molar-mass" step="0.01" required>
+                    </div>
+                    <button type="submit" class="btn">创建化合物</button>
+                </form>
+                <div id="compound-result" class="result-area"></div>
+            </div>
+
+            <div class="card">
+                <h2>🔬 创建反应</h2>
+                <form id="reaction-form">
+                    <div class="form-group">
+                        <label>反应名称</label>
+                        <input type="text" id="reaction-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>反应物ID (逗号分隔)</label>
+                        <input type="text" id="reaction-reactants" placeholder="如: cmp1,cmp2">
+                    </div>
+                    <div class="form-group">
+                        <label>产物ID (逗号分隔)</label>
+                        <input type="text" id="reaction-products" placeholder="如: cmp3,cmp4">
+                    </div>
+                    <div class="form-group">
+                        <label>产率 (%)</label>
+                        <input type="number" id="reaction-yield" step="0.01" value="100">
+                    </div>
+                    <button type="submit" class="btn">创建反应</button>
+                </form>
+                <div id="reaction-result" class="result-area"></div>
+            </div>
+
+            <div class="card">
+                <h2>📋 创建实验</h2>
+                <form id="experiment-form">
+                    <div class="form-group">
+                        <label>实验名称</label>
+                        <input type="text" id="experiment-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>反应ID (逗号分隔)</label>
+                        <input type="text" id="experiment-reactions" placeholder="如: rxn1,rxn2">
+                    </div>
+                    <div class="form-group">
+                        <label>初始化合物ID (逗号分隔)</label>
+                        <input type="text" id="experiment-compounds" placeholder="如: cmp1,cmp2">
+                    </div>
+                    <div class="form-group">
+                        <label>目标化合物ID</label>
+                        <input type="text" id="experiment-target">
+                    </div>
+                    <button type="submit" class="btn">创建实验</button>
+                </form>
+                <div id="experiment-result" class="result-area"></div>
+            </div>
+
+            <div class="card">
+                <h2>▶️ 运行实验</h2>
+                <div class="form-group">
+                    <label>实验ID</label>
+                    <input type="text" id="run-experiment-id" placeholder="输入要运行的实验ID">
+                </div>
+                <button class="btn" onclick="runExperiment()">运行实验</button>
+                <button class="btn btn-secondary" onclick="checkStatus()">检查状态</button>
+                <div id="run-result" class="result-area"></div>
+            </div>
+
+            <div class="card">
+                <h2>✨ 路径优化</h2>
+                <form id="optimization-form">
+                    <div class="form-group">
+                        <label>起始化合物ID</label>
+                        <input type="text" id="opt-start" required>
+                    </div>
+                    <div class="form-group">
+                        <label>目标化合物ID</label>
+                        <input type="text" id="opt-target" required>
+                    </div>
+                    <div class="form-group">
+                        <label>优化目标</label>
+                        <select id="opt-criteria">
+                            <option value="yield">最高产率</option>
+                            <option value="cost">最低成本</option>
+                            <option value="balanced">平衡优化</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>最大深度</label>
+                        <input type="number" id="opt-depth" value="5" min="1" max="20">
+                    </div>
+                    <button type="submit" class="btn">优化路径</button>
+                </form>
+                <div id="optimization-result" class="result-area"></div>
+            </div>
+
+            <div class="card">
+                <h2>💰 工业价值分析</h2>
+                <form id="analysis-form">
+                    <div class="form-group">
+                        <label>实验ID</label>
+                        <input type="text" id="analysis-experiment-id" required>
+                    </div>
+                    <div class="form-group">
+                        <label>市场价格</label>
+                        <input type="number" id="analysis-price" value="100" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>市场规模</label>
+                        <input type="number" id="analysis-size" value="100000" step="0.01">
+                    </div>
+                    <button type="submit" class="btn">分析价值</button>
+                </form>
+                <div id="analysis-result" class="result-area"></div>
+            </div>
+
+            <div class="card">
+                <h2>📝 数据管理</h2>
+                <button class="btn" onclick="loadCompounds()">加载化合物</button>
+                <button class="btn" onclick="loadReactions()">加载反应</button>
+                <button class="btn" onclick="loadExperiments()">加载实验</button>
+                <button class="btn btn-secondary" onclick="refreshStats()">刷新统计</button>
+                <div id="data-result" class="result-area"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+
+        async function apiCall(endpoint, method = 'GET', data = null) {
+            const options = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            };
+            if (data) {
+                options.body = JSON.stringify(data);
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`, options);
+                const result = await response.json();
+                return result;
+            } catch (error) {
+                return { success: false, error: error.message };
+            }
+        }
+
+        document.getElementById('compound-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('compound-name').value,
+                formula: document.getElementById('compound-formula').value,
+                molar_mass: parseFloat(document.getElementById('compound-molar-mass').value)
+            };
+            const result = await apiCall('/compounds', 'POST', data);
+            document.getElementById('compound-result').textContent = JSON.stringify(result, null, 2);
+            if (result.success) {
+                e.target.reset();
+                refreshStats();
+            }
+        });
+
+        document.getElementById('reaction-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('reaction-name').value,
+                steps: [{
+                    reactant_ids: document.getElementById('reaction-reactants').value.split(',').map(id => id.trim()),
+                    product_ids: document.getElementById('reaction-products').value.split(',').map(id => id.trim()),
+                    yield_percentage: parseFloat(document.getElementById('reaction-yield').value) / 100
+                }]
+            };
+            const result = await apiCall('/reactions', 'POST', data);
+            document.getElementById('reaction-result').textContent = JSON.stringify(result, null, 2);
+            if (result.success) {
+                e.target.reset();
+                refreshStats();
+            }
+        });
+
+        document.getElementById('experiment-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('experiment-name').value,
+                reaction_ids: document.getElementById('experiment-reactions').value.split(',').map(id => id.trim()),
+                initial_compound_ids: document.getElementById('experiment-compounds').value.split(',').map(id => id.trim()),
+                target_compound_id: document.getElementById('experiment-target').value || null
+            };
+            const result = await apiCall('/experiments', 'POST', data);
+            document.getElementById('experiment-result').textContent = JSON.stringify(result, null, 2);
+            if (result.success) {
+                e.target.reset();
+                refreshStats();
+            }
+        });
+
+        async function runExperiment() {
+            const experimentId = document.getElementById('run-experiment-id').value;
+            const result = await apiCall(`/experiments/${experimentId}/run`, 'POST');
+            document.getElementById('run-result').textContent = JSON.stringify(result, null, 2);
+        }
+
+        async function checkStatus() {
+            const experimentId = document.getElementById('run-experiment-id').value;
+            const result = await apiCall(`/experiments/${experimentId}/status`);
+            document.getElementById('run-result').textContent = JSON.stringify(result, null, 2);
+        }
+
+        document.getElementById('optimization-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                start_compound_id: document.getElementById('opt-start').value,
+                target_compound_id: document.getElementById('opt-target').value,
+                criteria: document.getElementById('opt-criteria').value,
+                max_depth: parseInt(document.getElementById('opt-depth').value)
+            };
+            const result = await apiCall('/optimization/path', 'POST', data);
+            document.getElementById('optimization-result').textContent = JSON.stringify(result, null, 2);
+        });
+
+        document.getElementById('analysis-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                experiment_id: document.getElementById('analysis-experiment-id').value,
+                market_data: {
+                    market_price: parseFloat(document.getElementById('analysis-price').value),
+                    market_size: parseFloat(document.getElementById('analysis-size').value)
+                }
+            };
+            const result = await apiCall('/analysis/value', 'POST', data);
+            document.getElementById('analysis-result').textContent = JSON.stringify(result, null, 2);
+        });
+
+        async function loadCompounds() {
+            const result = await apiCall('/compounds');
+            document.getElementById('data-result').textContent = JSON.stringify(result, null, 2);
+        }
+
+        async function loadReactions() {
+            const result = await apiCall('/reactions');
+            document.getElementById('data-result').textContent = JSON.stringify(result, null, 2);
+        }
+
+        async function loadExperiments() {
+            const result = await apiCall('/experiments');
+            document.getElementById('data-result').textContent = JSON.stringify(result, null, 2);
+        }
+
+        async function refreshStats() {
+            const result = await apiCall('/statistics');
+            if (result.success) {
+                document.getElementById('compounds-count').textContent = result.compounds_count;
+                document.getElementById('reactions-count').textContent = result.reactions_count;
+                document.getElementById('experiments-count').textContent = result.experiments_count;
+            }
+        }
+
+        refreshStats();
+    </script>
+</body>
+</html>
