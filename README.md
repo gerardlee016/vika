@@ -1,2 +1,2 @@
 # vika
-Chemical production optimization procedures
+AI-chemistry-platform
